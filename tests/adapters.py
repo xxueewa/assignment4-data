@@ -7,6 +7,8 @@ from resiliparse.extract import html2text
 from concurrent.futures import ThreadPoolExecutor
 import re
 
+from sympy import true
+
 
 def run_extract_text_from_html_bytes(html_bytes: bytes) -> str | None:
     html_tree = HTMLTree.parse_from_bytes(html_bytes, encoding="utf-8")
@@ -64,15 +66,37 @@ def run_mask_phone_numbers(text: str) -> tuple[str, int]:
 
 
 def run_mask_ips(text: str) -> tuple[str, int]:
-    pattern = r''
-    fixed_size = 12
-    for i in range(0, len(text)):
-        if text[i] >= '0' or text[i] <= '9':
-            substr = text[i : fixed_size]
+    '''
+    IPV4: 255.0.0.0
+    IPV6: A-F1-9:{8}
+    '''
+    MASK = '|||IP_ADDRESS|||'
+    _IPV4_OBJECT = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)"
+    _IPV6_OBJECT = r"(?:[A-F]|[0-9])+"
+    _IPV4 = re.compile(rf"(?<!\d)(?:{_IPV4_OBJECT}\.){{3}}{_IPV4_OBJECT}(?!\d)")
+    _IPV6 = re.compile(rf"(?<!\d)(?:{_IPV6_OBJECT}\.){{7}}{_IPV6_OBJECT}(?!\d)")
+    if is_valid_ipv4(text):
+        result = _IPV4.finditer(text)
+        count = 0
+        for ele in result:
+            text = text[:ele.start()] + MASK + text[ele.end():]
+            count += 1
+        return (text, count)
+    else:
+        result = _IPV6.finditer(text)
+        count = 0
+        for ele in result:
+            text = text[:ele.start()] + MASK + text[ele.end():]
+            count += 1
+        return (text, count)
+
 
 def is_valid_ipv4(text: str) -> bool:
-    pattern = r"^(25[0-5])"
-
+    _IPV4_OBJECT = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)"
+    _IPV4 = re.compile(rf"(?<!\d)(?:{_IPV4_OBJECT}\.){{3}}{_IPV4_OBJECT}(?!\d)")
+    if _IPV4.match(text):
+        return True
+    return False
 
 def run_classify_nsfw(text: str) -> tuple[Any, float]:
     """
