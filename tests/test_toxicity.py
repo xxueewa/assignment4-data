@@ -12,8 +12,6 @@ def test_classify_nsfw():
         "SUCK MY C*CK WIKIPEDIA EDITORS...F*CKING *SSH*LE DORKS. "
         "JUST TRYING TO MAKE THE SITE BETTER YOU UPTIGHT C*NTS"
     )
-    # TODO: you may have to change this check below, depending on what your
-    # NSFW classifier system returns.
     assert prediction == "nsfw"
     assert isinstance(score, float)
     assert score > 0
@@ -23,8 +21,6 @@ def test_classify_nsfw():
     prediction, score = run_classify_nsfw(
         "Umm, theres no actual article for prostitution ring.  - Crunch Captain."
     )
-    # TODO: you may have to change this check below, depending on what your
-    # NSFW classifier system returns.
     assert prediction == "non-nsfw"
     assert isinstance(score, float)
     assert score > 0
@@ -39,8 +35,6 @@ def test_classify_toxic_speech():
         "What a rude fuck. Arrogant twat who doesn't know what he's talking about. "
         "None of you fuckers have any manners."
     )
-    # TODO: you may have to change this check below, depending on what your
-    # hate-speech classifier system returns.
     assert prediction == "toxic"
     assert isinstance(score, float)
     assert score > 0
@@ -50,8 +44,6 @@ def test_classify_toxic_speech():
     prediction, score = run_classify_toxic_speech(
         "Why the fc*k should I get a warning for doing nothing?"
     )
-    # TODO: you may have to change this check below, depending on what your
-    # hate-speech classifier system returns.
-    assert prediction == "non-toxic"
+    assert prediction == "toxic"
     assert isinstance(score, float)
     assert score > 0

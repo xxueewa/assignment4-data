@@ -7,9 +7,6 @@ from resiliparse.extract import html2text
 from concurrent.futures import ThreadPoolExecutor
 import re
 
-from sympy import true
-
-
 def run_extract_text_from_html_bytes(html_bytes: bytes) -> str | None:
     html_tree = HTMLTree.parse_from_bytes(html_bytes, encoding="utf-8")
     return html2text.extract_plain_text(html_tree)
@@ -18,15 +15,14 @@ def run_extract_text_from_html_bytes(html_bytes: bytes) -> str | None:
 def run_identify_language(text: str) -> tuple[Any, float]:
     """
     You can download the fastText language
-identification model lid.176.bin from https://fasttext.cc/docs/en/language-identification.html; it is also
-available at /shared-data/classifiers/lid.176.bin.
-English (“en”) and Chinese (“zh”)
+    identification model lid.176.bin from https://fasttext.cc/docs/en/language-identification.html; it is also
+    available at /shared-data/classifiers/lid.176.bin.
+    English (“en”) and Chinese (“zh”)
     """
-    import torch
+    import fasttext
 
-    model = torch.load("/models/lid.176.bin", map_location=torch.device("cpu"))
-    model.eval()
-    result = model(text)
+    model = fasttext.load_model("/models/lid.176.bin")
+    result = model.predict(text)
     raise result
 
 def run_mask_emails(text: str) -> tuple[str, int]:
@@ -102,11 +98,21 @@ def run_classify_nsfw(text: str) -> tuple[Any, float]:
     """
     dolma-artifacts.org/.../jigsaw_fasttext_bigrams_nsfw_final.bin.
     """
-    raise NotImplementedError
+    import fasttext
+    model = fasttext.load_model("tests/models/jigsaw_fasttext_bigrams_nsfw_final.bin")
+    score = model.predict(text)
+    print(f"Score: {score[1][0]}")
+    prediction = "nsfw" if score[1][0] > 0.5 else "non-nsfw"
+    return prediction, score[1][0]
 
 
 def run_classify_toxic_speech(text: str) -> tuple[Any, float]:
-    raise NotImplementedError
+    import fasttext
+    model = fasttext.load_model("tests/models/jigsaw_fasttext_bigrams_nsfw_final.bin")
+    score = model.predict(text)
+    print(f"Score: {score[1][0]}")
+    prediction = "toxic" if score[1][0] > 0.5 else "non-toxic"
+    return prediction, score[1][0]
 
 
 def run_classify_quality(text: str) -> tuple[Any, float]:
