@@ -108,9 +108,8 @@ def run_classify_nsfw(text: str) -> tuple[Any, float]:
 
 def run_classify_toxic_speech(text: str) -> tuple[Any, float]:
     import fasttext
-    model = fasttext.load_model("tests/models/jigsaw_fasttext_bigrams_nsfw_final.bin")
+    model = fasttext.load_model("tests/models/jigsaw_fasttext_bigrams_hatespeech_final.bin")
     score = model.predict(text)
-    print(f"Score: {score[1][0]}")
     prediction = "toxic" if score[1][0] > 0.5 else "non-toxic"
     return prediction, score[1][0]
 
@@ -120,9 +119,22 @@ def run_classify_quality(text: str) -> tuple[Any, float]:
 
 
 def run_gopher_quality_filter(text: str) -> bool:
-    raise NotImplementedError
+    word_list = text.split()
+    if len(word_list) < 50 or len(word_list) > 100000:
+        return False
 
-executor = ThreadPoolExecutor(max_workers=2)
+    mean_word_length = sum(len(word) for word in word_list) / len(word_list)
+    if mean_word_length < 3 or mean_word_length > 10:
+        return False
+    lines = text.split('\n')
+    count_ellipsis = sum(1 if '...' in line else 0 for line in lines)
+    if count_ellipsis / len(lines) > 0.3:
+        return False
+    count_words_nonalphabetis = sum(1 if not word.isalpha() else 0 for word in word_list)
+    if count_words_nonalphabetis / len(word_list) > 0.8:
+        return False
+
+    return True
 
 def run_exact_line_deduplication(
     input_files: list[os.PathLike], output_directory: os.PathLike
